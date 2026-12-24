@@ -807,47 +807,18 @@
   <!-- Wadah Halaman Utama -->
   <main id="main-content" class="flex-1 w-full" tabindex="-1"></main>
 
-  <!-- Footer Editorial Minimalis dengan Total Pengunjung -->
+  <!-- Footer Editorial Minimalis: tanpa logo duplikat -->
   <footer id="app-footer" class="border-t border-hairline bg-ivory mt-20">
     <div class="max-w-[1200px] mx-auto px-5 sm:px-8 pt-14 sm:pt-16 safe-footer">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-10">
         <div class="max-w-md space-y-3">
-          <a href="#/" class="inline-flex items-center gap-3 font-display text-2xl tracking-[0.18em] text-ink hover:text-oxblood transition-colors">
-            <svg class="w-10 h-10 text-umber flex-shrink-0" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-              <path d="M8 22c9-4 17-2 24 4 7-6 15-8 24-4v27c-9-4-17-2-24 4-7-6-15-8-24-4V22Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-              <path d="M32 26v27M17 29c5-.8 9 .2 12 2.5M47 29c-5-.8-9 .2-12 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-              <path d="M32 5c-1.5 6-6 9-6 14a6 6 0 0 0 12 0c0-5-4.5-8-6-14Z" fill="#6B3430"/>
-            </svg>
-            <span>AKSARA JIWA</span>
-          </a>
           <p class="font-serif italic text-muted text-base leading-relaxed">
-            
-          “Tentang hal-hal yang tak selalu mampu diucapkan.”
-          </p>
-          <p class="text-xs text-faint pt-1 tracking-wide">
-            Digital Literary Journal &amp; Personal Writing Archive
-          </p>
-  <!-- Footer Editorial Minimalis -->
-  <footer id="app-footer" class="border-t border-hairline bg-ivory mt-20">
-    <div class="max-w-[1200px] mx-auto px-5 sm:px-8 pt-14 sm:pt-16 safe-footer">
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-10">
-        <div class="max-w-md space-y-3">
-          <a href="#/" class="inline-flex items-center gap-3 font-display text-2xl tracking-[0.18em] text-ink hover:text-oxblood transition-colors">
-            <svg class="w-10 h-10 text-umber flex-shrink-0" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-              <path d="M8 22c9-4 17-2 24 4 7-6 15-8 24-4v27c-9-4-17-2-24 4-7-6-15-8-24-4V22Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-              <path d="M32 26v27M17 29c5-.8 9 .2 12 2.5M47 29c-5-.8-9 .2-12 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-              <path d="M32 5c-1.5 6-6 9-6 14a6 6 0 0 0 12 0c0-5-4.5-8-6-14Z" fill="#6B3430"/>
-            </svg>
-            <span>AKSARA JIWA</span>
-          </a>
-          <p class="font-serif italic text-muted text-base leading-relaxed">
-            
+            “Tentang hal-hal yang tak selalu mampu diucapkan.”
           </p>
           <p class="text-xs text-faint pt-1 tracking-wide">
             Digital Literary Journal &amp; Personal Writing Archive
           </p>
         </div>
-
         <div class="flex flex-wrap items-center gap-x-7 gap-y-3 text-xs uppercase tracking-[0.08em] text-muted">
           <a href="#/" class="hover:text-ink transition-colors py-1">Beranda</a>
           <a href="#/arsip" class="hover:text-ink transition-colors py-1">Arsip Tulisan</a>
@@ -855,7 +826,6 @@
           <a href="#/admin" class="hover:text-oxblood transition-colors py-1 text-faint">Ruang Redaksi</a>
         </div>
       </div>
-
       <div class="mt-12 pt-6 border-t border-hairline/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-faint">
         <p>&copy; <span id="footer-year"></span> Aksara Jiwa · Kadek Duwi Aditiya. Seluruh tulisan dilindungi hak cipta penulis.</p>
         <span id="footer-connection-status" class="tracking-wide"></span>
@@ -1010,6 +980,7 @@
     import {
       getAuth,
       signInWithEmailAndPassword,
+      signInAnonymously,
       signOut,
       onAuthStateChanged,
     } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
@@ -2799,6 +2770,79 @@
       if (bar) bar.style.transform = 'scaleX(0)';
     }
 
+    const WRITING_RATINGS_COLLECTION = 'writingRatings';
+
+    function paintWritingRating(writingId, votes) {
+      const root = document.getElementById('writing-rating');
+      if (!root || root.dataset.writingId !== writingId) return;
+      const ratings = votes.map((v) => Number(v.rating)).filter((v) => Number.isInteger(v) && v >= 1 && v <= 5);
+      const total = ratings.reduce((sum, value) => sum + value, 0);
+      const average = ratings.length ? total / ratings.length : 0;
+      const averageEl = document.getElementById('writing-rating-average');
+      const countEl = document.getElementById('writing-rating-count');
+      if (averageEl) averageEl.textContent = ratings.length ? `${average.toFixed(1)} / 5` : 'Belum ada rating';
+      if (countEl) countEl.textContent = `${ratings.length} penilaian`;
+      const currentUid = auth?.currentUser?.uid;
+      const ownVote = currentUid ? votes.find((v) => v.id === currentUid) : null;
+      const selected = ownVote ? Number(ownVote.rating) : 0;
+      root.querySelectorAll('[data-rating-value]').forEach((button) => {
+        const value = Number(button.dataset.ratingValue);
+        button.classList.toggle('text-oxblood', value <= selected);
+        button.classList.toggle('text-beige', value > selected);
+        button.setAttribute('aria-pressed', value === selected ? 'true' : 'false');
+      });
+      const message = document.getElementById('writing-rating-message');
+      if (message && selected) message.textContent = 'Penilaianmu tersimpan. Kamu dapat mengubahnya kapan saja.';
+    }
+
+    async function loadWritingRatings(writingId) {
+      if (!db || !state.firebaseConfigured) {
+        const message = document.getElementById('writing-rating-message');
+        if (message) message.textContent = 'Rating belum tersedia karena Firebase belum terhubung.';
+        return;
+      }
+      try {
+        const votesRef = collection(db, WRITING_RATINGS_COLLECTION, writingId, 'votes');
+        const snapshot = await getDocs(votesRef);
+        const votes = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+        paintWritingRating(writingId, votes);
+      } catch (err) {
+        console.warn('Gagal memuat rating tulisan:', err?.code || err?.message);
+        const message = document.getElementById('writing-rating-message');
+        if (message) message.textContent = err?.code === 'permission-denied'
+          ? 'Akses rating ditolak. Periksa Firestore Rules untuk writingRatings.'
+          : 'Rating belum dapat dimuat. Coba muat ulang halaman.';
+      }
+    }
+
+    async function submitWritingRating(writingId, rating) {
+      const message = document.getElementById('writing-rating-message');
+      if (!Number.isInteger(rating) || rating < 1 || rating > 5) return;
+      if (!db || !auth || !state.firebaseConfigured) {
+        if (message) message.textContent = 'Rating belum dapat dikirim karena Firebase belum terhubung.';
+        return;
+      }
+      try {
+        let currentUser = auth.currentUser;
+        if (!currentUser) {
+          const credential = await signInAnonymously(auth);
+          currentUser = credential.user;
+        }
+        const voteRef = doc(db, WRITING_RATINGS_COLLECTION, writingId, 'votes', currentUser.uid);
+        await setDoc(voteRef, {
+          rating,
+          updatedAt: serverTimestamp(),
+        }, { merge: true });
+        if (message) message.textContent = 'Terima kasih. Penilaianmu berhasil disimpan.';
+        await loadWritingRatings(writingId);
+      } catch (err) {
+        console.warn('Gagal menyimpan rating:', err?.code || err?.message);
+        if (message) message.textContent = err?.code === 'permission-denied'
+          ? 'Rating ditolak oleh Firestore Rules. Tambahkan aturan writingRatings yang disertakan.'
+          : 'Penilaian gagal disimpan. Periksa koneksi lalu coba kembali.';
+      }
+    }
+
     async function renderReader(slug, options = {}) {
       const container = document.getElementById('main-content');
       if (!slug) {
@@ -2990,6 +3034,32 @@
             ${safeContent || '<p class="italic text-faint">Belum ada isi tulisan.</p>'}
           </div>
 
+          ${
+            !isDraftPreview
+              ? `
+          <!-- Penilaian Pembaca -->
+          <section id="writing-rating" data-writing-id="${escapeHtml(writing.id)}" class="max-w-[68ch] mx-auto px-5 sm:px-8 pb-12">
+            <div class="border-t border-hairline pt-8">
+              <p class="text-[11px] uppercase tracking-[0.16em] text-umber mb-2">Suara Pembaca</p>
+              <h2 class="font-display text-2xl text-ink mb-2">Bagaimana tulisan ini menurutmu?</h2>
+              <p class="text-sm text-muted mb-5">Berikan penilaian 1–5 bintang. Penilaian tersimpan dan dapat diperbarui.</p>
+              <div class="flex flex-wrap items-center gap-4">
+                <div id="writing-rating-stars" class="flex items-center gap-1" role="group" aria-label="Beri rating tulisan ini">
+                  ${[1,2,3,4,5].map((n) => `<button type="button" data-rating-value="${n}" class="tap-press p-1 text-2xl leading-none text-beige hover:text-oxblood transition-colors" aria-label="Beri ${n} dari 5 bintang" title="${n} dari 5">★</button>`).join('')}
+                </div>
+                <div class="text-xs text-muted" aria-live="polite">
+                  <span id="writing-rating-average">Memuat rating…</span>
+                  <span class="mx-1">·</span>
+                  <span id="writing-rating-count">0 penilaian</span>
+                </div>
+              </div>
+              <p id="writing-rating-message" class="text-xs text-faint mt-3" aria-live="polite">Pilih bintang untuk mengirim penilaian.</p>
+            </div>
+          </section>
+          `
+              : ''
+          }
+
           <!-- Penutup & Aksi Bagikan -->
           <div class="max-w-[68ch] mx-auto px-5 sm:px-8 pb-16">
             <div class="text-center text-umber/70 tracking-[0.5em] text-sm py-6" aria-hidden="true">· · ·</div>
@@ -3050,6 +3120,20 @@
           }
         </article>
       `;
+
+      if (!isDraftPreview) {
+        const ratingRoot = document.getElementById('writing-rating');
+        const ratingId = ratingRoot?.dataset.writingId;
+        if (ratingId) {
+          loadWritingRatings(ratingId);
+          ratingRoot.querySelectorAll('[data-rating-value]').forEach((button) => {
+            button.addEventListener('click', async () => {
+              const value = Number(button.dataset.ratingValue);
+              await submitWritingRating(ratingId, value);
+            });
+          });
+        }
+      }
 
       const handleCopy = () => {
         if (copyToClipboard(canonicalUrl)) {
