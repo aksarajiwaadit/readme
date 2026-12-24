@@ -656,87 +656,169 @@
 
 
     /* ================================================================
-       READING EXPERIENCE — desktop & mobile
+       READING EXPERIENCE — editorial reader
        ================================================================ */
     #reader-view-root {
-      --reader-paper: #F4EFE6;
-      --reader-surface: #FCF9F4;
-      --reader-ink: #28231D;
-      --reader-muted: #5C5347;
-      --reader-line: #D8CCB8;
-      transition: background-color .28s ease, color .28s ease;
+      --reader-bg: #F8F6F1;
+      --reader-paper: #FCFAF6;
+      --reader-ink: #302B25;
+      --reader-muted: #746B60;
+      --reader-rule: #E5DED2;
+      --reader-text-size: 1.12rem;
+      --reader-line-height: 1.95;
+      background: var(--reader-bg);
+      color: var(--reader-ink);
+      transition: background-color .3s ease, color .3s ease;
     }
-
-    #reader-view-root.reading-mode {
-      background: #F0EBDD;
-      color: #302B24;
-    }
-    #reader-view-root.reading-mode #reading-article-body {
-      color: #302B24;
+    #reader-view-root > * { transition: background-color .3s ease, color .3s ease; }
+    #reader-view-root #reading-article-body {
+      max-width: 740px;
+      color: var(--reader-ink);
+      font-size: var(--reader-text-size);
+      line-height: var(--reader-line-height);
       filter: brightness(var(--reading-brightness, 1));
+      transition: max-width .25s ease, color .3s ease, font-size .2s ease;
     }
-    #reader-view-root.kindle-mode {
-      background: #F3E9D2;
-      color: #30291F;
+    #reader-view-root .prose-editorial {
+      color: inherit;
+      font-size: inherit;
+      line-height: inherit;
+      overflow-wrap: anywhere;
     }
-    #reader-view-root.kindle-mode #reading-article-body {
-      color: #30291F;
-      filter: brightness(var(--reading-brightness, 1)) contrast(.96);
-    }
-    #reader-view-root.kindle-mode .prose-editorial {
-      color: #30291F;
-      font-family: Georgia, 'Times New Roman', serif;
-      letter-spacing: .005em;
-      line-height: 2;
-    }
-    #reader-view-root.kindle-mode .prose-editorial p {
-      margin-bottom: 1.7em;
-    }
-    #reader-view-root.kindle-mode .prose-editorial h2,
-    #reader-view-root.kindle-mode .prose-editorial h3,
-    #reader-view-root.kindle-mode .prose-editorial strong {
-      color: #211B14;
-    }
-    #reader-view-root.kindle-mode #reading-article-body {
-      max-width: 66ch;
-    }
-    .reading-toolbar {
-      display: flex;
+    #reader-view-root .prose-editorial p { margin-bottom: 1.55em; }
+    #reader-view-root .prose-editorial h2,
+    #reader-view-root .prose-editorial h3 { color: var(--reader-ink); line-height: 1.35; }
+    #reader-view-root .reading-toolbar {
+      display: grid;
+      grid-template-columns: minmax(0,1fr) auto;
       align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: .75rem;
-      border: 1px solid var(--border-hairline);
-      border-radius: 1rem;
-      background: rgba(252,249,244,.82);
-      padding: .75rem 1rem;
-      box-shadow: 0 8px 24px -22px rgba(33,29,24,.28);
+      gap: .85rem 1.25rem;
+      border: 1px solid var(--reader-rule);
+      border-radius: 14px;
+      background: var(--reader-paper);
+      padding: .9rem 1rem;
+      box-shadow: 0 8px 28px -24px rgba(35,29,21,.3);
     }
-    .reading-toolbar button {
-      min-height: 40px;
-      padding: .55rem .85rem;
-      border: 1px solid var(--border-hairline);
-      border-radius: 999px;
-      color: var(--ink-secondary);
+    #reader-view-root .reading-toolbar-label {
+      display: block;
+      margin: 0 0 .45rem .15rem;
+      color: var(--reader-muted);
+      font-size: .62rem;
+      font-weight: 600;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+    #reader-view-root .reading-toolbar-modes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .35rem;
+    }
+    #reader-view-root .reading-toolbar button {
+      min-height: 38px;
+      padding: .5rem .85rem;
+      border: 1px solid var(--reader-rule);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--reader-muted);
       font-size: .72rem;
-      letter-spacing: .035em;
+      letter-spacing: .015em;
       transition: background-color .2s ease, color .2s ease, border-color .2s ease;
       touch-action: manipulation;
     }
-    .reading-toolbar button[aria-pressed="true"] {
-      background: #211D18;
-      border-color: #211D18;
-      color: #FCF9F4;
+    #reader-view-root .reading-toolbar button[aria-pressed="true"],
+    #reader-view-root .reading-toolbar button.is-active {
+      background: #302B25;
+      border-color: #302B25;
+      color: #FCFAF6;
     }
-    .reading-toolbar input[type="range"] {
-      width: 112px;
-      accent-color: #6B3430;
+    #reader-view-root .reading-toolbar button:focus-visible,
+    #reader-view-root .reading-toolbar input:focus-visible {
+      outline: 2px solid #8A5A48;
+      outline-offset: 3px;
+    }
+    #reader-view-root .reading-toolbar input[type="range"] {
+      width: 104px;
+      accent-color: #75483D;
       cursor: pointer;
     }
-    #reader-view-root.kindle-mode .reading-toolbar {
-      background: rgba(249,241,222,.92);
-      border-color: #D7C7A8;
+    #reader-view-root .reading-toolbar .reader-tools {
+      display: flex;
+      align-items: end;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: .75rem 1rem;
     }
+    #reader-view-root .reading-toolbar .reader-tool {
+      display: flex;
+      align-items: center;
+      gap: .45rem;
+      color: var(--reader-muted);
+      font-size: .7rem;
+    }
+    #reader-view-root .reading-toolbar .reader-tool button {
+      min-width: 34px;
+      min-height: 34px;
+      padding: .3rem;
+      font-size: .9rem;
+      font-weight: 600;
+    }
+    #reader-view-root .reading-toolbar .reader-tool output {
+      min-width: 38px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Mode nyaman: kontras lembut dan bidang baca hangat */
+    #reader-view-root.reading-mode {
+      --reader-bg: #F0EEE7;
+      --reader-paper: #F7F5EE;
+      --reader-ink: #34332D;
+      --reader-muted: #777368;
+      --reader-rule: #DCD8CB;
+    }
+    /* Mode Kindle: nuansa e-ink sepia, serif, kolom lebih sempit */
+    #reader-view-root.kindle-mode {
+      --reader-bg: #EDE3CD;
+      --reader-paper: #F5ECD9;
+      --reader-ink: #382F23;
+      --reader-muted: #766852;
+      --reader-rule: #D9CBAF;
+      --reader-text-size: 1.16rem;
+      --reader-line-height: 2.05;
+    }
+    #reader-view-root.kindle-mode #reading-article-body {
+      max-width: 660px;
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+    #reader-view-root.kindle-mode .prose-editorial {
+      font-family: Georgia, 'Times New Roman', serif;
+      letter-spacing: .008em;
+    }
+    #reader-view-root.kindle-mode .prose-editorial p { margin-bottom: 1.8em; }
+    #reader-view-root.kindle-mode .reading-toolbar button[aria-pressed="true"] {
+      background: #493B2B;
+      border-color: #493B2B;
+    }
+    /* Mode malam */
+    #reader-view-root.night-mode {
+      --reader-bg: #191A1C;
+      --reader-paper: #222427;
+      --reader-ink: #E3DED3;
+      --reader-muted: #AAA397;
+      --reader-rule: #393A3B;
+    }
+    #reader-view-root.night-mode .reading-toolbar button[aria-pressed="true"] {
+      background: #D8C8A9;
+      border-color: #D8C8A9;
+      color: #24211D;
+    }
+    #reader-view-root.night-mode .reading-toolbar button {
+      color: var(--reader-muted);
+    }
+    #reader-view-root.night-mode .prose-editorial h2,
+    #reader-view-root.night-mode .prose-editorial h3,
+    #reader-view-root.night-mode .prose-editorial strong { color: #F0E9DC; }
+
     @media (max-width: 767px) {
       .prose-editorial {
         font-size: 1.08rem;
@@ -748,22 +830,32 @@
         padding-top: 2.25rem;
       }
       #reader-view-root .reading-toolbar {
-        align-items: flex-start;
-        padding: .75rem;
+        grid-template-columns: 1fr;
+        align-items: stretch;
+        padding: .8rem;
+        gap: .9rem;
       }
       #reader-view-root .reading-toolbar .reading-toolbar-modes {
-        display: flex;
-        width: 100%;
-        gap: .4rem;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0,1fr));
       }
       #reader-view-root .reading-toolbar .reading-toolbar-modes button {
-        flex: 1;
-        padding-inline: .45rem;
-        font-size: .68rem;
-      }
-      #reader-view-root .reading-toolbar .brightness-control {
         width: 100%;
+        padding-inline: .4rem;
+        font-size: .7rem;
+      }
+      #reader-view-root .reading-toolbar .reader-tools {
         justify-content: space-between;
+        align-items: end;
+      }
+      #reader-view-root .reading-toolbar .reader-tool {
+        gap: .35rem;
+      }
+      #reader-view-root .reading-toolbar input[type="range"] { width: 88px; }
+      #reader-view-root #reading-article-body {
+        font-size: var(--reader-text-size);
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
       }
       #reading-article-body {
         padding-left: 1.25rem;
@@ -3107,20 +3199,36 @@
             </button>
           </div>
 
-          <!-- Kontrol Mode Membaca -->
-          <div class="max-w-[740px] mx-auto px-5 sm:px-8 pt-5">
-            <div class="reading-toolbar" aria-label="Pengaturan tampilan membaca">
-              <div class="reading-toolbar-modes" role="group" aria-label="Mode membaca">
-                <button type="button" data-reading-mode="normal" aria-pressed="true">Normal</button>
-                <button type="button" data-reading-mode="reading" aria-pressed="false">Mode Baca</button>
-                <button type="button" data-reading-mode="kindle" aria-pressed="false">Mode Kindle</button>
+          <!-- Panel pengaturan membaca -->
+          <div class="max-w-[900px] mx-auto px-5 sm:px-8 pt-5">
+            <section class="reading-toolbar" aria-label="Pengaturan pengalaman membaca">
+              <div>
+                <span class="reading-toolbar-label">Tampilan halaman</span>
+                <div class="reading-toolbar-modes" role="group" aria-label="Pilih tema membaca">
+                  <button type="button" data-reading-mode="normal" aria-pressed="true">Standar</button>
+                  <button type="button" data-reading-mode="reading" aria-pressed="false">Nyaman</button>
+                  <button type="button" data-reading-mode="kindle" aria-pressed="false">Kindle</button>
+                  <button type="button" data-reading-mode="night" aria-pressed="false">Malam</button>
+                </div>
               </div>
-              <label class="brightness-control inline-flex items-center gap-3 text-xs text-muted">
-                <span>Kecerahan</span>
-                <input id="reading-brightness" type="range" min="75" max="110" value="100" step="1" aria-label="Atur kecerahan area tulisan" />
-                <span id="reading-brightness-value" class="tabular-nums w-9 text-right">100%</span>
-              </label>
-            </div>
+              <div class="reader-tools">
+                <div>
+                  <span class="reading-toolbar-label">Ukuran teks</span>
+                  <div class="reader-tool" role="group" aria-label="Atur ukuran teks">
+                    <button type="button" id="reader-font-decrease" aria-label="Perkecil teks">A−</button>
+                    <output id="reader-font-value">100%</output>
+                    <button type="button" id="reader-font-increase" aria-label="Perbesar teks">A+</button>
+                  </div>
+                </div>
+                <label>
+                  <span class="reading-toolbar-label">Kecerahan teks</span>
+                  <span class="reader-tool">
+                    <input id="reading-brightness" type="range" min="65" max="115" value="100" step="1" aria-label="Atur kecerahan teks" />
+                    <output id="reading-brightness-value">100%</output>
+                  </span>
+                </label>
+              </div>
+            </section>
           </div>
 
           <!-- Header Tulisan -->
@@ -3271,25 +3379,41 @@
         </article>
       `;
 
-      // Mode membaca: normal, nyaman dibaca, dan Kindle sepia.
+      // Pengaturan pembaca: tema, ukuran huruf, dan intensitas teks.
       const readerRoot = document.getElementById('reader-view-root');
       const modeButtons = readerRoot?.querySelectorAll('[data-reading-mode]') || [];
-      modeButtons.forEach((button) => {
-        button.addEventListener('click', () => {
-          const mode = button.dataset.readingMode;
-          readerRoot.classList.toggle('reading-mode', mode === 'reading');
-          readerRoot.classList.toggle('kindle-mode', mode === 'kindle');
-          modeButtons.forEach((item) => {
-            item.setAttribute('aria-pressed', String(item === button));
-          });
+      const applyReaderMode = (mode) => {
+        readerRoot?.classList.toggle('reading-mode', mode === 'reading');
+        readerRoot?.classList.toggle('kindle-mode', mode === 'kindle');
+        readerRoot?.classList.toggle('night-mode', mode === 'night');
+        modeButtons.forEach((item) => {
+          item.setAttribute('aria-pressed', String(item.dataset.readingMode === mode));
         });
+      };
+      modeButtons.forEach((button) => {
+        button.addEventListener('click', () => applyReaderMode(button.dataset.readingMode));
       });
 
-      // Kontrol kecerahan hanya memengaruhi area teks, bukan seluruh layar/perangkat.
+      let readerFontScale = 100;
+      const fontValue = document.getElementById('reader-font-value');
+      const updateReaderFont = () => {
+        readerRoot?.style.setProperty('--reader-text-size', `${1.12 * readerFontScale / 100}rem`);
+        if (fontValue) fontValue.textContent = `${readerFontScale}%`;
+      };
+      document.getElementById('reader-font-decrease')?.addEventListener('click', () => {
+        readerFontScale = Math.max(85, readerFontScale - 5);
+        updateReaderFont();
+      });
+      document.getElementById('reader-font-increase')?.addEventListener('click', () => {
+        readerFontScale = Math.min(140, readerFontScale + 5);
+        updateReaderFont();
+      });
+
+      // Mengatur intensitas tampilan tulisan; bukan kecerahan fisik layar.
       const brightnessInput = document.getElementById('reading-brightness');
       const brightnessValue = document.getElementById('reading-brightness-value');
       brightnessInput?.addEventListener('input', () => {
-        const value = Math.min(110, Math.max(75, Number(brightnessInput.value) || 100));
+        const value = Math.min(115, Math.max(65, Number(brightnessInput.value) || 100));
         readerRoot?.style.setProperty('--reading-brightness', String(value / 100));
         if (brightnessValue) brightnessValue.textContent = `${value}%`;
       });
