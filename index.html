@@ -2096,6 +2096,41 @@
       updateConnectionFooterLabel();
     }
 
+    // Cache lokal daftar tulisan publik agar arsip bisa langsung ditampilkan
+    // pada kunjungan berikutnya, sambil menyegarkan data dari Firestore.
+    const PUBLIC_WRITINGS_CACHE_KEY = 'aksara_jiwa_public_writings_v1';
+    const PUBLIC_WRITINGS_CACHE_MAX_AGE = 1000 * 60 * 60 * 24 * 7;
+
+    function hydratePublishedWritingsCache() {
+      if (state.publishedLoaded || !state.firebaseConfigured) return false;
+      try {
+        const raw = localStorage.getItem(PUBLIC_WRITINGS_CACHE_KEY);
+        if (!raw) return false;
+        const cached = JSON.parse(raw);
+        if (!cached || !Array.isArray(cached.items) || !cached.items.length) return false;
+        if (!cached.savedAt || Date.now() - cached.savedAt > PUBLIC_WRITINGS_CACHE_MAX_AGE) return false;
+        state.publishedWritings = cached.items;
+        state.publishedLoaded = true;
+        state.writingsLoading = false;
+        state.writingsError = null;
+        return true;
+      } catch (err) {
+        console.warn('Cache arsip tidak dapat dibaca:', err);
+        return false;
+      }
+    }
+
+    function persistPublishedWritingsCache(items) {
+      try {
+        localStorage.setItem(PUBLIC_WRITINGS_CACHE_KEY, JSON.stringify({
+          savedAt: Date.now(),
+          items,
+        }));
+      } catch (err) {
+        console.warn('Cache arsip tidak dapat disimpan:', err);
+      }
+    }
+
     /** Ambil seluruh tulisan berstatus published. Diurutkan di memori tanpa composite index. */
     async function fetchPublishedWritings(force = false) {
       if (!state.firebaseConfigured || !db) {
@@ -2107,7 +2142,8 @@
       }
       if (state.publishedLoaded && !force) return;
 
-      state.writingsLoading = true;
+      const hadCachedData = hydratePublishedWritingsCache();
+      state.writingsLoading = !hadCachedData;
       state.writingsError = null;
 
       try {
@@ -2121,9 +2157,11 @@
         });
         state.publishedWritings = list;
         state.publishedLoaded = true;
+        state.writingsError = null;
+        persistPublishedWritingsCache(list);
       } catch (err) {
         console.error('Gagal mengambil tulisan publik:', err);
-        state.writingsError = mapFirebaseError(err);
+        if (!hadCachedData) state.writingsError = mapFirebaseError(err);
       } finally {
         state.writingsLoading = false;
         updateConnectionFooterLabel();
@@ -2673,6 +2711,7 @@
      * ===================================================================== */
 
     async function renderArchive(queryParams = {}, options = {}) {
+      const restoredArchiveCache = hydratePublishedWritingsCache();
       if (queryParams.kategori && (queryParams.kategori === 'Semua' || CATEGORIES.includes(queryParams.kategori))) {
         state.archive.category = queryParams.kategori;
       } else if (queryParams.kategori === undefined && !queryParams.preserve) {
@@ -2929,6 +2968,12 @@
       }
       clearOneShotClasses(document.getElementById('archive-view-root'), ['view-enter']);
       paintListOnly();
+
+      if (restoredArchiveCache && state.firebaseConfigured) {
+        fetchPublishedWritings(true).then(() => {
+          if (state.currentRoute.name === 'archive') paintListOnly();
+        });
+      }
     }
 
     /* =====================================================================
