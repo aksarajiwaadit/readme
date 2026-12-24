@@ -654,6 +654,128 @@
       overflow: hidden;
     }
 
+
+    /* ================================================================
+       READING EXPERIENCE — desktop & mobile
+       ================================================================ */
+    #reader-view-root {
+      --reader-paper: #F4EFE6;
+      --reader-surface: #FCF9F4;
+      --reader-ink: #28231D;
+      --reader-muted: #5C5347;
+      --reader-line: #D8CCB8;
+      transition: background-color .28s ease, color .28s ease;
+    }
+
+    #reader-view-root.reading-mode {
+      background: #F0EBDD;
+      color: #302B24;
+    }
+    #reader-view-root.reading-mode #reading-article-body {
+      color: #302B24;
+      filter: brightness(var(--reading-brightness, 1));
+    }
+    #reader-view-root.kindle-mode {
+      background: #F3E9D2;
+      color: #30291F;
+    }
+    #reader-view-root.kindle-mode #reading-article-body {
+      color: #30291F;
+      filter: brightness(var(--reading-brightness, 1)) contrast(.96);
+    }
+    #reader-view-root.kindle-mode .prose-editorial {
+      color: #30291F;
+      font-family: Georgia, 'Times New Roman', serif;
+      letter-spacing: .005em;
+      line-height: 2;
+    }
+    #reader-view-root.kindle-mode .prose-editorial p {
+      margin-bottom: 1.7em;
+    }
+    #reader-view-root.kindle-mode .prose-editorial h2,
+    #reader-view-root.kindle-mode .prose-editorial h3,
+    #reader-view-root.kindle-mode .prose-editorial strong {
+      color: #211B14;
+    }
+    #reader-view-root.kindle-mode #reading-article-body {
+      max-width: 66ch;
+    }
+    .reading-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: .75rem;
+      border: 1px solid var(--border-hairline);
+      border-radius: 1rem;
+      background: rgba(252,249,244,.82);
+      padding: .75rem 1rem;
+      box-shadow: 0 8px 24px -22px rgba(33,29,24,.28);
+    }
+    .reading-toolbar button {
+      min-height: 40px;
+      padding: .55rem .85rem;
+      border: 1px solid var(--border-hairline);
+      border-radius: 999px;
+      color: var(--ink-secondary);
+      font-size: .72rem;
+      letter-spacing: .035em;
+      transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+      touch-action: manipulation;
+    }
+    .reading-toolbar button[aria-pressed="true"] {
+      background: #211D18;
+      border-color: #211D18;
+      color: #FCF9F4;
+    }
+    .reading-toolbar input[type="range"] {
+      width: 112px;
+      accent-color: #6B3430;
+      cursor: pointer;
+    }
+    #reader-view-root.kindle-mode .reading-toolbar {
+      background: rgba(249,241,222,.92);
+      border-color: #D7C7A8;
+    }
+    @media (max-width: 767px) {
+      .prose-editorial {
+        font-size: 1.08rem;
+        line-height: 1.85;
+      }
+      .prose-editorial h2 { font-size: 1.8rem; }
+      .prose-editorial h3 { font-size: 1.4rem; }
+      #reader-view-root > header {
+        padding-top: 2.25rem;
+      }
+      #reader-view-root .reading-toolbar {
+        align-items: flex-start;
+        padding: .75rem;
+      }
+      #reader-view-root .reading-toolbar .reading-toolbar-modes {
+        display: flex;
+        width: 100%;
+        gap: .4rem;
+      }
+      #reader-view-root .reading-toolbar .reading-toolbar-modes button {
+        flex: 1;
+        padding-inline: .45rem;
+        font-size: .68rem;
+      }
+      #reader-view-root .reading-toolbar .brightness-control {
+        width: 100%;
+        justify-content: space-between;
+      }
+      #reading-article-body {
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+      }
+    }
+    @media (min-width: 768px) {
+      #reader-view-root .reading-toolbar {
+        padding: .8rem 1.1rem;
+      }
+    }
+
     /* Hormati preferensi pengurangan gerak di perangkat pengguna */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -2985,8 +3107,24 @@
             </button>
           </div>
 
+          <!-- Kontrol Mode Membaca -->
+          <div class="max-w-[740px] mx-auto px-5 sm:px-8 pt-5">
+            <div class="reading-toolbar" aria-label="Pengaturan tampilan membaca">
+              <div class="reading-toolbar-modes" role="group" aria-label="Mode membaca">
+                <button type="button" data-reading-mode="normal" aria-pressed="true">Normal</button>
+                <button type="button" data-reading-mode="reading" aria-pressed="false">Mode Baca</button>
+                <button type="button" data-reading-mode="kindle" aria-pressed="false">Mode Kindle</button>
+              </div>
+              <label class="brightness-control inline-flex items-center gap-3 text-xs text-muted">
+                <span>Kecerahan</span>
+                <input id="reading-brightness" type="range" min="75" max="110" value="100" step="1" aria-label="Atur kecerahan area tulisan" />
+                <span id="reading-brightness-value" class="tabular-nums w-9 text-right">100%</span>
+              </label>
+            </div>
+          </div>
+
           <!-- Header Tulisan -->
-          <header class="max-w-[740px] mx-auto px-5 sm:px-8 pt-10 sm:pt-14 pb-8 text-center">
+          <header class="max-w-[740px] mx-auto px-5 sm:px-8 pt-8 sm:pt-10 pb-8 text-center">
             <a
               href="#/arsip?kategori=${encodeURIComponent(writing.category || 'Catatan')}"
               class="inline-block text-[11px] uppercase tracking-[0.2em] text-oxblood hover:text-ink transition-colors mb-5"
@@ -3132,6 +3270,29 @@
           }
         </article>
       `;
+
+      // Mode membaca: normal, nyaman dibaca, dan Kindle sepia.
+      const readerRoot = document.getElementById('reader-view-root');
+      const modeButtons = readerRoot?.querySelectorAll('[data-reading-mode]') || [];
+      modeButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+          const mode = button.dataset.readingMode;
+          readerRoot.classList.toggle('reading-mode', mode === 'reading');
+          readerRoot.classList.toggle('kindle-mode', mode === 'kindle');
+          modeButtons.forEach((item) => {
+            item.setAttribute('aria-pressed', String(item === button));
+          });
+        });
+      });
+
+      // Kontrol kecerahan hanya memengaruhi area teks, bukan seluruh layar/perangkat.
+      const brightnessInput = document.getElementById('reading-brightness');
+      const brightnessValue = document.getElementById('reading-brightness-value');
+      brightnessInput?.addEventListener('input', () => {
+        const value = Math.min(110, Math.max(75, Number(brightnessInput.value) || 100));
+        readerRoot?.style.setProperty('--reading-brightness', String(value / 100));
+        if (brightnessValue) brightnessValue.textContent = `${value}%`;
+      });
 
       if (!isDraftPreview) {
         const ratingRoot = document.getElementById('writing-rating');
