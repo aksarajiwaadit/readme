@@ -3465,12 +3465,7 @@
                 <p class="text-[11px] uppercase tracking-[0.12em] text-faint">Email Aktif</p>
                 <p class="text-sm text-ink break-all">${escapeHtml(state.user.email || '—')}</p>
                 <p class="text-[11px] uppercase tracking-[0.12em] text-faint pt-2">UID Anda</p>
-                <div class="flex items-center gap-2">
-                  <code class="flex-1 text-xs bg-surface border border-hairline rounded-lg px-3 py-2 text-ink break-all select-all">${escapeHtml(state.user.uid)}</code>
-                  <button
-                    type="button"
-                    id="btn-copy-uid"
-                    class="px-3 py-2 rounded-lg bg-ink text-ivory text-xs whitespace-nowrap hover:bg-charcoal transition-colors"
+  
                   >
                     Salin
                   </button>
