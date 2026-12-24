@@ -3445,74 +3445,20 @@
         return;
       }
 
-      
-if (!state.isAdmin) {
-  // Tolak seluruh akun yang bukan administrator resmi
-  const unauthorizedUser = state.user;
-
-  // Tutup sesi akun yang tidak memiliki izin admin
-  if (unauthorizedUser) {
-    try {
-      await signOut(auth);
-    } catch (error) {
-      console.error('Gagal menutup sesi:', error);
-    }
-  }
-
-  // Tampilkan pemberitahuan akses ditolak
-  container.innerHTML = `
-    <div class="${enterClass} max-w-lg mx-auto px-5 sm:px-6 py-20">
-      <div class="bg-surface border border-hairline rounded-2xl p-8 sm:p-10 space-y-5 text-center">
-
-        <div class="flex justify-center">
-          <div class="w-16 h-16 rounded-full bg-crimson/10 flex items-center justify-center">
-            <svg xmlns="http://www.w3.org/2000/svg"
-              width="30" height="30" viewBox="0 0 24 24"
-              fill="none" stroke="currentColor"
-              stroke-width="1.5" stroke-linecap="round"
-              stroke-linejoin="round" class="text-crimson">
-              <circle cx="12" cy="12" r="10"/>
-              <path d="M12 8v4"/>
-              <path d="M12 16h.01"/>
-            </svg>
-          </div>
-        </div>
-
-        <p class="text-[11px] uppercase tracking-[0.2em] text-crimson">
-          Akses Ditolak
-        </p>
-
-        <h1 class="font-display text-3xl text-ink">
-          Area Terbatas
-        </h1>
-
-        <p class="text-sm text-muted leading-relaxed">
-          Ruang Redaksi Aksara Jiwa merupakan area privat
-          yang hanya dapat diakses oleh administrator resmi.
-          Akun Anda tidak memiliki izin untuk mengakses halaman ini.
-        </p>
-
-        <div class="p-4 rounded-xl bg-ivory border border-hairline">
-          <p class="text-xs text-muted leading-relaxed">
-            Sesi akses telah ditutup demi menjaga keamanan
-            data dan integritas pengelolaan Aksara Jiwa.
-          </p>
-        </div>
-
-        <a href="#/"
-          class="inline-flex items-center justify-center px-7 py-3
-          rounded-full bg-ink text-ivory text-xs uppercase
-          tracking-[0.14em] hover:bg-charcoal transition-colors">
-          Kembali ke Beranda
-        </a>
-
-      </div>
-    </div>
-  `;
-
-  return;
-}
-
+      if (!state.isAdmin) {
+        const uidNotSet = !isAdminUidConfigured();
+        container.innerHTML = `
+          <div class="${enterClass} max-w-lg mx-auto px-5 sm:px-6 py-20">
+            <div class="bg-surface border border-hairline rounded-2xl p-8 sm:p-10 space-y-5 text-center">
+              <p class="text-[11px] uppercase tracking-[0.2em] text-crimson">Akses Terbatas</p>
+              <h1 class="font-display text-3xl text-ink">
+                ${uidNotSet ? 'UID Admin Belum Ditetapkan' : 'Akun Tidak Memiliki Izin Admin'}
+              </h1>
+              <p class="text-sm text-muted leading-relaxed">
+                ${
+                  uidNotSet
+                    ? 'Anda berhasil masuk ke Firebase Auth, namun konstanta <code>ADMIN_UID</code> di dalam <code>index.html</code> masih kosong.'
+                    : 'Akun ini tidak terdaftar sebagai admin resmi Aksara Jiwa. Pastikan UID Anda sesuai dengan konfigurasi <code>ADMIN_UID</code> dan Security Rules.'
                 }
               </p>
               <div class="p-4 rounded-xl bg-ivory border border-hairline text-left space-y-2">
