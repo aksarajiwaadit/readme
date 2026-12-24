@@ -2823,6 +2823,7 @@
         return;
       }
       try {
+        if (message) message.textContent = 'Mengirim penilaian…';
         let currentUser = auth.currentUser;
         if (!currentUser) {
           const credential = await signInAnonymously(auth);
@@ -2836,10 +2837,21 @@
         if (message) message.textContent = 'Terima kasih. Penilaianmu berhasil disimpan.';
         await loadWritingRatings(writingId);
       } catch (err) {
-        console.warn('Gagal menyimpan rating:', err?.code || err?.message);
-        if (message) message.textContent = err?.code === 'permission-denied'
-          ? 'Rating ditolak oleh Firestore Rules. Tambahkan aturan writingRatings yang disertakan.'
-          : 'Penilaian gagal disimpan. Periksa koneksi lalu coba kembali.';
+        console.warn('Gagal menyimpan rating:', err?.code || err?.message, err);
+        const code = err?.code || '';
+        let errorText = 'Penilaian gagal disimpan. Periksa koneksi internet lalu coba kembali.';
+        if (code === 'permission-denied') {
+          errorText = 'Akses rating ditolak. Periksa Firestore Rules dan path writingRatings.';
+        } else if (code === 'auth/operation-not-allowed') {
+          errorText = 'Login anonim belum aktif. Aktifkan Authentication → Sign-in method → Anonymous di Firebase.';
+        } else if (code === 'auth/unauthorized-domain') {
+          errorText = 'Domain website belum diizinkan. Tambahkan domain GitHub Pages di Authentication → Settings → Authorized domains.';
+        } else if (code === 'auth/network-request-failed' || code === 'unavailable') {
+          errorText = 'Koneksi ke Firebase gagal. Periksa jaringan atau coba kembali.';
+        } else if (code) {
+          errorText = `Rating gagal (${code}). Periksa Console Firebase.`;
+        }
+        if (message) message.textContent = errorText;
       }
     }
 
@@ -3045,7 +3057,7 @@
               <p class="text-sm text-muted mb-5">Berikan penilaian 1–5 bintang. Penilaian tersimpan dan dapat diperbarui.</p>
               <div class="flex flex-wrap items-center gap-4">
                 <div id="writing-rating-stars" class="flex items-center gap-1" role="group" aria-label="Beri rating tulisan ini">
-                  ${[1,2,3,4,5].map((n) => `<button type="button" data-rating-value="${n}" class="tap-press p-1 text-2xl leading-none text-beige hover:text-oxblood transition-colors" aria-label="Beri ${n} dari 5 bintang" title="${n} dari 5">★</button>`).join('')}
+                  ${[1,2,3,4,5].map((n) => `<button type="button" data-rating-value="${n}" class="tap-press inline-flex items-center justify-center min-w-[44px] min-h-[44px] p-1 text-2xl leading-none text-beige hover:text-oxblood transition-colors" style="touch-action:manipulation" aria-label="Beri ${n} dari 5 bintang" title="${n} dari 5">★</button>`).join('')}
                 </div>
                 <div class="text-xs text-muted" aria-live="polite">
                   <span id="writing-rating-average">Memuat rating…</span>
