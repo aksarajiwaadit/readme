@@ -912,7 +912,7 @@
     #home-view-root a.group:hover { box-shadow: 0 18px 42px -34px rgba(33,29,24,.42); }
     #home-view-root .font-display { font-weight: 500; }
     .prose-editorial { hanging-punctuation: first last; }
-    .prose-editorial p:first-of-type::first-letter {
+    #reader-view-root #reading-article-body .prose-editorial > p:first-of-type::first-letter {
       float: left; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 3.7em;
       line-height: .78; padding: .12em .12em 0 0; color: #6B3430;
     }
@@ -953,6 +953,27 @@
       #reader-view-root .reading-toolbar .reader-tool output { min-width: 42px; }
       #reader-view-root #reading-article-body { max-width: calc(100vw - 1rem); }
     }
+
+    /* Alignment pass: keep editorial text blocks on a consistent grid. */
+    #reader-view-root { width: 100%; overflow-wrap: anywhere; }
+    #reader-view-root > header { width: 100%; margin-inline: auto; text-align: center; }
+    #reader-view-root > header > * { margin-inline: auto; }
+    #reader-view-root #reading-article-body { width: 100%; margin-inline: auto; box-sizing: border-box; }
+    #reader-view-root #reading-article-body .prose-editorial { text-align: left; }
+    #reader-view-root .reading-toolbar { width: min(100%, 900px); margin-inline: auto; box-sizing: border-box; }
+    #reader-view-root .reader-actions { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:.6rem; }
+    #reader-view-root .reader-actions button { white-space:nowrap; }
+    .aj-reading-list-panel { width: min(100%, 720px); }
+    .reading-list-item { align-items:center; min-width:0; }
+    .reading-list-item strong { overflow-wrap:anywhere; }
+    @media (max-width: 767px) {
+      #reader-view-root #reading-article-body { width:100%; max-width:100%; padding-inline:1.1rem; }
+      #reader-view-root .reader-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; padding-inline:1rem; }
+      #reader-view-root .reader-actions button { justify-content:center; min-width:0; padding-inline:.65rem; }
+      #reader-view-root .reading-toolbar { width:calc(100% - 2rem); }
+      .aj-reading-list-panel { max-height:calc(100dvh - 2rem); border-radius:16px; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       #home-view-root [class*="rounded"], #app-header { transition: none !important; }
     }
@@ -1020,6 +1041,7 @@
         <a href="#/" data-nav="home" class="nav-link hover:text-ink transition-colors py-1">Beranda</a>
         <a href="#/arsip" data-nav="archive" class="nav-link hover:text-ink transition-colors py-1">Arsip Tulisan</a>
         <a href="#/tentang" data-nav="about" class="nav-link hover:text-ink transition-colors py-1">Tentang</a>
+        <button type="button" data-open-reading-library class="nav-link hover:text-ink transition-colors py-1">Bacaan Saya</button>
         <button
           type="button"
           id="btn-open-search"
@@ -1075,6 +1097,7 @@
           <a href="#/" data-nav="home" class="mobile-nav-link px-3.5 py-3.5 rounded-xl text-ink hover:bg-subtle">Beranda</a>
           <a href="#/arsip" data-nav="archive" class="mobile-nav-link px-3.5 py-3.5 rounded-xl text-ink hover:bg-subtle">Arsip Tulisan</a>
           <a href="#/tentang" data-nav="about" class="mobile-nav-link px-3.5 py-3.5 rounded-xl text-ink hover:bg-subtle">Tentang</a>
+          <button type="button" data-open-reading-library class="mobile-nav-link text-left px-3.5 py-3.5 rounded-xl text-ink hover:bg-subtle">Bacaan Saya</button>
           <div class="my-2 border-t border-hairline"></div>
           <a href="#/admin" class="mobile-nav-link px-3.5 py-3.5 rounded-xl text-muted hover:text-ink hover:bg-subtle flex items-center justify-between">
             <span>Ruang Redaksi</span>
@@ -3190,6 +3213,59 @@
       }
     }
 
+    const AJ_BOOKMARKS_KEY = 'aksara-jiwa-bookmarks-v1';
+    const AJ_HISTORY_KEY = 'aksara-jiwa-reading-history-v1';
+
+    function openReadingLibrary() {
+      const savedRaw = readLocalJson(AJ_BOOKMARKS_KEY, []);
+      const recentRaw = readLocalJson(AJ_HISTORY_KEY, []);
+      const saved = Array.isArray(savedRaw) ? savedRaw : [];
+      const recent = Array.isArray(recentRaw) ? recentRaw : [];
+      const renderRows = (items, emptyText, isSaved = false) => items.length
+        ? items.map((item) => `
+          <div class="reading-list-item">
+            <a href="#/tulisan/${encodeURIComponent(item.slug || '')}" class="min-w-0 grid gap-1">
+              <span class="reading-list-category">${escapeHtml(item.category || 'Catatan')}</span>
+              <strong>${escapeHtml(item.title || 'Tulisan tanpa judul')}</strong>
+              <span class="text-[10px] text-faint">${isSaved && item.savedAt ? 'Disimpan ' + new Date(item.savedAt).toLocaleDateString('id-ID') : ''}</span>
+            </a>
+            <div class="flex items-center gap-2">
+              <a href="#/tulisan/${encodeURIComponent(item.slug || '')}" class="reading-list-arrow">Baca →</a>
+              ${isSaved ? `<button type="button" data-remove-bookmark="${escapeHtml(String(item.id || ''))}" class="text-xs text-oxblood px-2 py-2" aria-label="Hapus dari daftar bacaan">Hapus</button>` : ''}
+            </div>
+          </div>`).join('')
+        : `<p class="px-4 py-6 text-sm text-muted font-serif italic">${emptyText}</p>`;
+
+      let modal = document.getElementById('aj-reading-list-modal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'aj-reading-list-modal';
+        modal.className = 'aj-reading-list-modal';
+        document.body.appendChild(modal);
+      }
+      modal.innerHTML = `
+        <div class="aj-reading-list-backdrop" data-close-reading-list></div>
+        <section class="aj-reading-list-panel" role="dialog" aria-modal="true" aria-labelledby="aj-reading-list-title">
+          <div class="flex items-start justify-between gap-4 border-b border-hairline pb-5">
+            <div><p class="editorial-kicker mb-2">Perpustakaan pribadi</p><h2 id="aj-reading-list-title" class="font-display text-3xl sm:text-4xl">Bacaan Saya</h2><p class="text-xs text-muted mt-2">Tulisan yang disimpan dan riwayat bacaan di perangkat ini.</p></div>
+            <button type="button" class="aj-reading-list-close" data-close-reading-list aria-label="Tutup daftar bacaan">×</button>
+          </div>
+          <div class="pt-6"><div class="flex items-center justify-between gap-3 mb-2"><p class="editorial-kicker">Disimpan</p><span class="text-xs text-muted">${saved.length} tulisan</span></div><div class="divide-y divide-hairline/70">${renderRows(saved, 'Belum ada tulisan yang disimpan. Buka tulisan yang kamu suka, lalu tekan tombol Simpan.', true)}</div></div>
+          <div class="pt-7"><div class="flex items-center justify-between gap-3 mb-2"><p class="editorial-kicker">Terakhir dibaca</p><span class="text-xs text-muted">${recent.length} tulisan</span></div><div class="divide-y divide-hairline/70">${renderRows(recent, 'Riwayat membaca akan muncul setelah kamu membuka tulisan.')}</div></div>
+        </section>`;
+      modal.classList.add('is-open');
+      document.body.classList.add('overlay-scroll-lock');
+      const close = () => { modal.classList.remove('is-open'); document.body.classList.remove('overlay-scroll-lock'); };
+      modal.querySelectorAll('[data-close-reading-list], a').forEach((el) => el.addEventListener('click', close));
+      modal.querySelectorAll('[data-remove-bookmark]').forEach((button) => button.addEventListener('click', () => {
+        const id = button.getAttribute('data-remove-bookmark');
+        const next = (Array.isArray(readLocalJson(AJ_BOOKMARKS_KEY, [])) ? readLocalJson(AJ_BOOKMARKS_KEY, []) : []).filter((item) => String(item.id) !== id);
+        writeLocalJson(AJ_BOOKMARKS_KEY, next);
+        openReadingLibrary();
+        showToast('Tulisan dihapus dari daftar bacaan.', 'success');
+      }));
+    }
+
     async function renderReader(slug, options = {}) {
       const container = document.getElementById('main-content');
       if (!slug) {
@@ -3292,7 +3368,7 @@
           }
 
           <!-- Bilah Atas Membaca -->
-          <div class="max-w-[740px] mx-auto px-5 sm:px-8 pt-10 sm:pt-14 flex items-center justify-between gap-4">
+          <div class="reader-actions max-w-[900px] mx-auto px-5 sm:px-8 pt-8 sm:pt-12">
             <a
               href="#/arsip"
               class="tap-press inline-flex items-center gap-2 text-xs uppercase tracking-[0.12em] text-muted hover:text-ink transition-colors py-1"
@@ -3587,8 +3663,8 @@
       updateReaderWidth();
 
       // Bookmark dan riwayat baca disimpan di perangkat pembaca, bukan dikirim ke Firebase.
-      const BOOKMARKS_KEY = 'aksara-jiwa-bookmarks-v1';
-      const HISTORY_KEY = 'aksara-jiwa-reading-history-v1';
+      const BOOKMARKS_KEY = AJ_BOOKMARKS_KEY;
+      const HISTORY_KEY = AJ_HISTORY_KEY;
       const bookmarks = readLocalJson(BOOKMARKS_KEY, []);
       const bookmarkButton = document.getElementById('btn-reader-bookmark');
       const isBookmarked = Array.isArray(bookmarks) && bookmarks.some((item) => item.id === writing.id);
@@ -3610,22 +3686,7 @@
         paintBookmark(!exists);
         showToast(exists ? 'Tulisan dihapus dari bacaan tersimpan.' : 'Tulisan disimpan ke daftar bacaan.', 'success');
       });
-      document.getElementById('btn-open-reading-list')?.addEventListener('click', () => {
-        const saved = readLocalJson(BOOKMARKS_KEY, []);
-        const recent = readLocalJson(HISTORY_KEY, []);
-        const rows = (items, emptyText) => Array.isArray(items) && items.length
-          ? items.map((item) => `<a href="#/tulisan/${encodeURIComponent(item.slug || '')}" class="reading-list-item"><span class="reading-list-category">${escapeHtml(item.category || 'Catatan')}</span><strong>${escapeHtml(item.title || 'Tulisan tanpa judul')}</strong><span class="reading-list-arrow">Baca →</span></a>`).join('')
-          : `<p class="px-5 py-6 text-sm text-muted font-serif italic">${emptyText}</p>`;
-        let modal = document.getElementById('aj-reading-list-modal');
-        if (!modal) {
-          modal = document.createElement('div'); modal.id = 'aj-reading-list-modal'; modal.className = 'aj-reading-list-modal';
-          document.body.appendChild(modal);
-        }
-        modal.innerHTML = `<div class="aj-reading-list-backdrop" data-close-reading-list></div><section class="aj-reading-list-panel" role="dialog" aria-modal="true" aria-labelledby="aj-reading-list-title"><div class="flex items-start justify-between gap-4 border-b border-hairline pb-5"><div><p class="editorial-kicker mb-2">Perpustakaan pribadi</p><h2 id="aj-reading-list-title" class="font-display text-3xl">Daftar Bacaan</h2></div><button type="button" class="aj-reading-list-close" data-close-reading-list aria-label="Tutup daftar bacaan">×</button></div><div class="pt-6"><p class="editorial-kicker mb-2">Disimpan</p><div class="divide-y divide-hairline/70">${rows(saved, 'Belum ada tulisan yang disimpan.')}</div></div><div class="pt-7"><p class="editorial-kicker mb-2">Terakhir dibaca</p><div class="divide-y divide-hairline/70">${rows(recent, 'Riwayat membaca akan muncul di sini.')}</div></div></section>`;
-        modal.classList.add('is-open'); document.body.classList.add('overlay-scroll-lock');
-        modal.querySelectorAll('[data-close-reading-list]').forEach((el) => el.addEventListener('click', () => { modal.classList.remove('is-open'); document.body.classList.remove('overlay-scroll-lock'); }));
-        modal.querySelectorAll('a').forEach((el) => el.addEventListener('click', () => { modal.classList.remove('is-open'); document.body.classList.remove('overlay-scroll-lock'); }));
-      });
+      document.getElementById('btn-open-reading-list')?.addEventListener('click', openReadingLibrary);
       if (!isDraftPreview) {
         const history = readLocalJson(HISTORY_KEY, []);
         const safeHistory = Array.isArray(history) ? history.filter((item) => item.id !== writing.id) : [];
@@ -5326,6 +5387,7 @@
      * ===================================================================== */
 
     function bootstrap() {
+      document.querySelectorAll('[data-open-reading-library]').forEach((button) => button.addEventListener('click', () => { closeMobileMenu(); openReadingLibrary(); }));
       const yearEl = document.getElementById('footer-year');
       if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
