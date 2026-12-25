@@ -3213,6 +3213,28 @@
       }
     }
 
+    // Penyimpanan lokal dipakai bersama oleh tombol Simpan, Bacaan Saya,
+    // dan riwayat membaca. Helper harus berada di scope global aplikasi.
+    function readLocalJson(key, fallback) {
+      try {
+        const value = localStorage.getItem(key);
+        return value ? JSON.parse(value) : fallback;
+      } catch (error) {
+        console.warn('Gagal membaca penyimpanan lokal:', key, error);
+        return fallback;
+      }
+    }
+
+    function writeLocalJson(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+      } catch (error) {
+        console.warn('Gagal menulis penyimpanan lokal:', key, error);
+        return false;
+      }
+    }
+
     const AJ_BOOKMARKS_KEY = 'aksara-jiwa-bookmarks-v1';
     const AJ_HISTORY_KEY = 'aksara-jiwa-reading-history-v1';
 
@@ -3603,14 +3625,6 @@
       const readerRoot = document.getElementById('reader-view-root');
       const modeButtons = readerRoot?.querySelectorAll('[data-reading-mode]') || [];
       const READER_PREFS_KEY = 'aksara-jiwa-reader-preferences-v2';
-      const readLocalJson = (key, fallback) => {
-        try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; }
-        catch { return fallback; }
-      };
-      const writeLocalJson = (key, value) => {
-        try { localStorage.setItem(key, JSON.stringify(value)); return true; }
-        catch { return false; }
-      };
       const defaultReaderPrefs = { mode: 'normal', fontScale: 100, brightness: 100, width: 740 };
       const storedReaderPrefs = readLocalJson(READER_PREFS_KEY, {});
       const readerPrefs = { ...defaultReaderPrefs, ...(storedReaderPrefs && typeof storedReaderPrefs === 'object' ? storedReaderPrefs : {}) };
@@ -3667,7 +3681,7 @@
       const HISTORY_KEY = AJ_HISTORY_KEY;
       const bookmarks = readLocalJson(BOOKMARKS_KEY, []);
       const bookmarkButton = document.getElementById('btn-reader-bookmark');
-      const isBookmarked = Array.isArray(bookmarks) && bookmarks.some((item) => item.id === writing.id);
+      const isBookmarked = Array.isArray(bookmarks) && bookmarks.some((item) => String(item.id) === String(writing.id));
       const paintBookmark = (saved) => {
         if (!bookmarkButton) return;
         bookmarkButton.setAttribute('aria-pressed', String(saved));
@@ -3678,15 +3692,21 @@
       bookmarkButton?.addEventListener('click', () => {
         const current = readLocalJson(BOOKMARKS_KEY, []);
         const list = Array.isArray(current) ? current : [];
-        const exists = list.some((item) => item.id === writing.id);
+        const exists = list.some((item) => String(item.id) === String(writing.id));
         const next = exists
-          ? list.filter((item) => item.id !== writing.id)
+          ? list.filter((item) => String(item.id) !== String(writing.id))
           : [{ id: writing.id, slug: writing.slug, title: writing.title, category: writing.category || 'Catatan', savedAt: Date.now() }, ...list].slice(0, 100);
         if (!writeLocalJson(BOOKMARKS_KEY, next)) { showToast('Penyimpanan lokal tidak tersedia di browser ini.', 'error'); return; }
         paintBookmark(!exists);
         showToast(exists ? 'Tulisan dihapus dari bacaan tersimpan.' : 'Tulisan disimpan ke daftar bacaan.', 'success');
       });
-      document.getElementById('btn-open-reading-list')?.addEventListener('click', openReadingLibrary);
+      document.getElementById('btn-open-reading-list')?.addEventListener('click', () => {
+        try { openReadingLibrary(); }
+        catch (error) {
+          console.error('Gagal membuka Bacaan Saya:', error);
+          showToast('Daftar bacaan tidak dapat dibuka. Muat ulang halaman lalu coba lagi.', 'error');
+        }
+      });
       if (!isDraftPreview) {
         const history = readLocalJson(HISTORY_KEY, []);
         const safeHistory = Array.isArray(history) ? history.filter((item) => item.id !== writing.id) : [];
